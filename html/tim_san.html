@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm & Đặt Sân - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/courts.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <div class="page-heading">
+                <div>
+                    <h1>Tìm & Đặt Sân Cầu Lông Trực Tuyến</h1>
+                    <p>Chọn ngày chơi và bấm vào khung giờ còn trống để giữ chỗ ngay trong 15 phút</p>
+                </div>
+                <div id="date-indicator" style="font-size: 13px; color: var(--muted); background: #fff; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);">
+                    Đang xem lịch ngày: <strong style="color: var(--green);" id="display-date">...</strong>
+                </div>
+            </div>
+
+            <!-- BỘ LỌC TÌM KIẾM -->
+            <form id="filter-form" class="quick-search panel" onsubmit="event.preventDefault(); loadCourts();">
+                <div class="field">
+                    <span>Chọn ngày chơi:</span>
+                    <input type="date" id="filter-date" required onchange="loadCourts()">
+                </div>
+                <div class="field">
+                    <span>Lọc theo khung giờ:</span>
+                    <select id="filter-slot" onchange="loadCourts()">
+                        <option value="">Tất cả khung giờ (06:00 - 22:00)</option>
+                    </select>
+                </div>
+                <div class="field" style="flex: 1.4;">
+                    <span>Tìm theo tên sân hoặc khu vực:</span>
+                    <input type="text" id="filter-q" placeholder="Ví dụ: Nambe, Tây Sơn, Hoa Lư...">
+                </div>
+                <button type="submit" class="btn primary" style="padding: 11px 22px;">
+                    Lọc Sân
+                </button>
+            </form>
+
+            <!-- CHÚ THÍCH TRẠNG THÁI -->
+            <div class="legend-row">
+                <span class="legend-item"><span class="legend-color available"></span> Còn trống (Bấm để đặt)</span>
+                <span class="legend-item"><span class="legend-color peak"></span> Giờ cao điểm (17:00 - 20:00)</span>
+                <span class="legend-item"><span class="legend-color past"></span> Quá giờ</span>
+                <span class="legend-item"><span class="legend-color booked"></span> Đã đặt/đã cọc (đã ẩn)</span>
+            </div>
+
+            <!-- DANH SÁCH SÂN VÀ 16 KHUNG GIỜ -->
+            <div id="courts-container">
+                <div class="panel" style="padding: 40px; text-align: center; color: var(--muted);">
+                    Đang nạp tình trạng sân thời gian thực từ CSDL MySQL...
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+let allSlots = [];
+let peakPrices = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await app.initLayout('tim_san.html', 'Tìm & Đặt Sân', 'Ma trận 16 slot thời gian thực');
+
+    const params = new URLSearchParams(window.location.search);
+    const dateParam = params.get('date');
+    const slotParam = params.get('slot_id');
+    const qParam = params.get('q');
+    const courtParam = params.get('court_id');
+
+    const defaultDate = dateParam || new Date().toISOString().slice(0, 10);
+    document.getElementById('filter-date').value = defaultDate;
+
+    if (qParam) document.getElementById('filter-q').value = qParam;
+
+    await loadCourts(slotParam, courtParam);
+});
+
+async function loadCourts(preselectSlot = '', filterCourtId = null) {
+    const date = document.getElementById('filter-date').value;
+    const q = document.getElementById('filter-q').value;
+    const slotFilter = document.getElementById('filter-slot').value || preselectSlot;
+
+    document.getElementById('display-date').textContent = app.formatDate(date);
+
+    try {
+        const res = await app.api(`courts.php?date=${date}&q=${encodeURIComponent(q)}`);
+        allSlots = res.slots;
+        peakPrices = res.prices;
+
+        const slotSelect = document.getElementById('filter-slot');
+        if (slotSelect.options.length <= 1) {
+            allSlots.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.start_time} – ${s.end_time}`;
+                if (s.id == preselectSlot) opt.selected = true;
+                slotSelect.appendChild(opt);
+            });
+        }
+
+        const container = document.getElementById('courts-container');
+        if (!res.courts.length) {
+            container.innerHTML = `<div class="panel" style="padding: 40px; text-align: center; color: var(--muted);">Không tìm thấy sân nào phù hợp với từ khóa "${q}".</div>`;
+            return;
+        }
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const currentHour = new Date().getHours();
+
+        container.innerHTML = '';
+        res.courts.forEach(c => {
+            if (filterCourtId && c.id != filterCourtId) return;
+
+            const card = document.createElement('section');
+            card.className = 'panel court-detail';
+            card.style.padding = '24px';
+
+            let slotButtonsHtml = '';
+            allSlots.forEach(s => {
+                if (slotFilter && s.id != slotFilter) return;
+
+                const booking = res.occupied.find(occ => occ.court_id === c.id && Number(occ.slot_id) === Number(s.id));
+                const isBooked = !!booking;
+                const isPast = (date === todayStr && Number(s.id) <= currentHour);
+                const isOutOfService = (s.id < c.open_hour || s.id >= c.close_hour);
+                const disabled = isBooked || isPast || isOutOfService;
+                const isDeposit = isBooked && Number(booking.paid) > 0 && Number(booking.paid) < Number(booking.total);
+
+                // Khung giờ đã có người giữ chỗ/đặt/cọc không còn xuất hiện trong danh sách đặt.
+                if (isBooked) return;
+
+                const peakMatch = peakPrices.find(p => p.court_id === c.id && Number(p.slot_id) === Number(s.id));
+                const price = peakMatch ? peakMatch.amount : c.price;
+                const isPeak = !disabled && !!peakMatch;
+
+                let statusText = 'Đặt ngay';
+                if (isPast) statusText = 'Quá giờ';
+                else if (isOutOfService) statusText = 'Đóng';
+
+                const statusClass = isPast ? 'past' : (isDeposit ? 'deposit' : (isBooked ? 'booked' : 'taken'));
+                const btnClass = disabled ? `slot ${statusClass}` : (isPeak ? 'slot peak' : 'slot');
+                const link = disabled ? 'javascript:void(0)' : `dat_san.html?court_id=${c.id}&slot_id=${s.id}&date=${date}`;
+
+                slotButtonsHtml += `
+                    <a href="${link}" class="${btnClass}">
+                        <strong>${s.start_time} - ${s.end_time}</strong>
+                        <span>${disabled ? statusText : app.money(price)}</span>
+                    </a>
+                `;
+            });
+
+            card.innerHTML = `
+                <div class="court-detail-top">
+                    <div class="court-thumb" style="width: 180px; height: 130px; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, #184b38, #2a7359); display: grid; place-items: center; color: var(--lime);">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 8a6 7 0 1 1-12 0a6 7 0 0 1 12 0 M10 14l-7 8 M9 4l9 7 M7 7l9 7 M12 2 8 12 M16 4l-5 10"/></svg>
+                    </div>
+                    <div class="court-info" style="flex: 1;">
+                        <span class="badge active" style="margin-bottom: 6px;">Hoạt động</span>
+                        <h2 style="font-size: 20px; margin-bottom: 4px;">${c.name}</h2>
+                        <p class="address">📍 ${c.address}</p>
+                        <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 8px;">${c.description}</p>
+                        <small style="color: var(--muted);">Quản lý: <strong>${c.owner_name}</strong> · Mở cửa: <strong>${c.open_hour}:00 - ${c.close_hour}:00</strong></small>
+                    </div>
+                    <div class="court-price">
+                        <span>Giá cơ bản</span>
+                        <strong>${app.money(c.price)}</strong>
+                        <small>/ giờ</small>
+                    </div>
+                </div>
+
+                <div class="slot-heading">
+                    <strong>📅 Khung giờ ngày ${app.formatDate(date)}</strong>
+                    <small>Chọn khung giờ còn trống để giữ chỗ</small>
+                </div>
+
+                <div class="slot-grid">
+                    ${slotButtonsHtml || '<div style="padding: 10px; color: var(--muted); grid-column: 1/-1;">Không có khung giờ nào theo bộ lọc.</div>'}
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+    } catch (e) {
+        document.getElementById('courts-container').innerHTML = `<div class="panel" style="padding: 30px; color: #b91c1c;">Lỗi: ${e.message}</div>`;
+    }
+}
+</script>
+</body>
+</html>

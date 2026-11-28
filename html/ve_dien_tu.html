@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vé Điện Tử - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <style>
+        .ticket-wrap {
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        .ticket-paper {
+            background: #fafbf7;
+            border: 2px dashed #b7cbbd;
+            border-radius: 16px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        }
+        .ticket-header {
+            text-align: center;
+            border-bottom: 2px solid #e2e8dd;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .ticket-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 20px 0;
+            font-size: 13.5px;
+        }
+        .ticket-grid small {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 3px;
+        }
+        .ticket-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+        @media print {
+            body { background: #fff !important; }
+            .sidebar, .topbar, .ticket-actions, .breadcrumb { display: none !important; }
+            .main { margin-left: 0 !important; }
+            .content { padding: 0 !important; }
+            .ticket-paper { border: 2px solid #000 !important; box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <div class="ticket-wrap">
+                <div id="loading" class="panel" style="padding: 40px; text-align: center; color: var(--muted);">
+                    Đang nạp chi tiết vé từ CSDL MySQL...
+                </div>
+
+                <div id="ticket-card" style="display: none;" class="ticket-paper">
+                    <div class="ticket-header">
+                        <span class="eyebrow" style="margin-bottom: 6px;">PHIẾU VÉ ĐIỆN TỬ HỢP LỆ</span>
+                        <h2 style="font-size: 22px; color: var(--green); margin: 0;">SÂN CẦU LÔNG ONLINE</h2>
+                        <small style="color: var(--muted); letter-spacing: 1px;">QUY NHƠN BADMINTON SPORT CLUB</small>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <span style="font-size: 12px; color: var(--muted);">Mã đơn giữ chỗ:</span>
+                        <strong style="font-size: 18px; font-family: monospace; display: block; color: var(--ink);" id="ticket-id">#0</strong>
+                        <span class="badge active" style="margin-top: 6px;">Xác nhận thành công</span>
+                    </div>
+
+                    <div class="ticket-grid">
+                        <div>
+                            <small>Sân cầu lông</small>
+                            <strong id="ticket-court" style="font-size: 15px;">...</strong>
+                        </div>
+                        <div>
+                            <small>Địa chỉ sân</small>
+                            <span id="ticket-address">...</span>
+                        </div>
+                        <div>
+                            <small>Ngày thi đấu</small>
+                            <strong id="ticket-date" style="color: var(--green);">...</strong>
+                        </div>
+                        <div>
+                            <small>Khung giờ chơi</small>
+                            <strong id="ticket-time" style="color: var(--green); font-size: 15px;">...</strong>
+                        </div>
+                        <div>
+                            <small>Họ tên khách hàng</small>
+                            <strong id="ticket-customer">...</strong>
+                        </div>
+                        <div>
+                            <small>Số điện thoại</small>
+                            <span id="ticket-phone">...</span>
+                        </div>
+                        <div>
+                            <small>Tổng chi phí</small>
+                            <strong id="ticket-total">...</strong>
+                        </div>
+                        <div>
+                            <small>Đã thanh toán / Còn lại</small>
+                            <span id="ticket-paid-info">...</span>
+                        </div>
+                    </div>
+
+                    <!-- MÃ VẠCH CHECK-IN MẪU -->
+                    <div style="background: #fff; border-radius: 10px; padding: 14px; text-align: center; border: 1px solid var(--line); margin-top: 20px;">
+                        <div style="letter-spacing: 4px; font-size: 22px; font-family: monospace; font-weight: 700; color: #1e293b;">
+                            ||||| | |||| ||| ||||| || |||
+                        </div>
+                        <small style="color: var(--muted); font-size: 11px; margin-top: 4px; display: block;">Xuất trình mã này cho lễ tân tại sân để check-in nhận sân</small>
+                    </div>
+
+                    <!-- CÁC NÚT THAO TÁC: IN VÉ, XUẤT .TXT, TẢI LỊCH .ICS -->
+                    <div class="ticket-actions">
+                        <button onclick="window.print()" class="btn primary" style="flex: 1; justify-content: center;">
+                            🖨️ In Phiếu Vé
+                        </button>
+                        <a id="btn-download-txt" href="#" class="btn secondary" style="flex: 1; justify-content: center;">
+                            📄 Tải File .TXT
+                        </a>
+                        <a id="btn-download-ics" href="#" class="btn secondary" style="flex: 1; justify-content: center;">
+                            📅 Lưu Vào Lịch (.ICS)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    await app.initLayout('lich_cua_toi.html', 'Vé Điện Tử', 'Phiếu xác nhận đặt sân & đồng bộ lịch');
+
+    const params = new URLSearchParams(window.location.search);
+    const bookingId = params.get('id');
+
+    if (!bookingId) {
+        alert('Thiếu mã đơn!');
+        window.location.href = 'lich_cua_toi.html';
+        return;
+    }
+
+    try {
+        const res = await app.api(`ticket.php?id=${bookingId}`);
+        const t = res.ticket;
+
+        document.getElementById('ticket-id').textContent = '#' + t.id;
+        document.getElementById('ticket-court').textContent = t.court_name;
+        document.getElementById('ticket-address').textContent = t.court_address;
+        document.getElementById('ticket-date').textContent = app.formatDate(t.play_date);
+        document.getElementById('ticket-time').textContent = `${t.start_time} – ${t.end_time}`;
+        document.getElementById('ticket-customer').textContent = t.customer_name;
+        document.getElementById('ticket-phone').textContent = t.customer_phone || 'Chưa cập nhật';
+        document.getElementById('ticket-total').textContent = app.money(t.total);
+        document.getElementById('ticket-paid-info').innerHTML = `<strong>${app.money(t.paid)}</strong> / Còn lại: ${app.money(t.total - t.paid)}`;
+
+        document.getElementById('btn-download-txt').href = `../php/ticket.php?id=${t.id}&format=txt`;
+        document.getElementById('btn-download-ics').href = `../php/ticket.php?id=${t.id}&format=ics`;
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('ticket-card').style.display = 'block';
+    } catch (e) {
+        document.getElementById('loading').innerHTML = `<div style="color: #b91c1c;">Lỗi: ${e.message}</div>`;
+    }
+});
+</script>
+</body>
+</html>

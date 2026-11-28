@@ -1,0 +1,142 @@
+/* ============================================================
+   VENUES.CSS - DANH BẠ CỤM SÂN CẦU LÔNG QUY NHƠN
+   ============================================================ */
+
+.local-banner {
+  border-radius: var(--radius);
+  padding: 32px 36px;
+  margin-bottom: 24px;
+  color: #ffffff;
+  background: radial-gradient(ellipse at 95% 10%, #2f855a 0%, transparent 60%),
+              linear-gradient(135deg, #134e4a, #166534);
+  box-shadow: 0 4px 18px rgba(22, 101, 52, 0.15);
+}
+
+.local-banner .eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--lime);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.local-banner h2 {
+  font-size: 28px;
+  margin: 0 0 10px 0;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.local-banner p {
+  color: #d1fae5;
+  margin: 0;
+  font-size: 14px;
+  max-width: 650px;
+  line-height: 1.6;
+}
+
+.venues-filter {
+  margin-bottom: 24px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.venue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.venue-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.venue-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--line);
+}
+
+.venue-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.venue-index {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--muted);
+  letter-spacing: -1px;
+}
+
+.venue-card h3 {
+  font-size: 19px;
+  margin: 0 0 8px 0;
+  color: var(--dark);
+}
+
+.venue-card .venue-address {
+  font-size: 13.5px;
+  color: var(--dark);
+  margin: 0 0 10px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.venue-card .venue-meta {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 10px 0 16px 0;
+  line-height: 1.6;
+}
+
+.venue-card .venue-meta strong {
+  color: var(--dark);
+}
+
+.venue-card .venue-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.venue-card .venue-actions .btn {
+  flex: 1;
+  text-align: center;
+  justify-content: center;
+  padding: 9px 12px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 640px) {
+  .local-banner {
+    padding: 24px 20px;
+  }
+  .local-banner h2 {
+    font-size: 22px;
+  }
+  .venue-grid {
+    grid-template-columns: 1fr;
+  }
+}

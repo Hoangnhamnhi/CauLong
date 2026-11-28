@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ma Trận Lịch Sân - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/schedule.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <div class="page-heading">
+                <div>
+                    <h1>Ma Trận Lịch Vận Hành Sân Theo Ngày</h1>
+                    <p>Bảng tổng hợp chi tiết tất cả ca đặt sân: Trục dọc 16 khung giờ x Trục ngang các cụm sân</p>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn secondary small" onclick="changeDate(-1)">&larr; Ngày trước</button>
+                    <button class="btn primary small" onclick="setToday()">Hôm nay</button>
+                    <button class="btn secondary small" onclick="changeDate(1)">Ngày sau &rarr;</button>
+                </div>
+            </div>
+
+            <!-- CHỌN NGÀY -->
+            <div class="panel" style="padding: 14px 20px; display: flex; gap: 14px; align-items: center; margin-bottom: 20px;">
+                <span style="font-size: 13px; font-weight: 600; color: var(--muted);">Chọn ngày xem ma trận:</span>
+                <input type="date" id="matrix-date" onchange="loadMatrix()" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);">
+                <strong id="matrix-date-display" style="color: var(--green); margin-left: 10px;">...</strong>
+            </div>
+
+            <!-- BẢNG MA TRẬN 2 CHIỀU -->
+            <div class="panel table-wrap">
+                <table class="schedule-table" id="schedule-matrix-table">
+                    <thead>
+                        <tr id="table-head-row">
+                            <th style="width: 120px;">Khung Giờ</th>
+                            <th>Đang tải danh sách sân...</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- Nạp động qua JS từ PHP/MySQL -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+let currentDate = new Date().toISOString().slice(0, 10);
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await app.initLayout('ma_tran_lich.html', 'Ma Trận Lịch Sân', 'Trục 16 khung giờ x Trục cụm sân');
+    document.getElementById('matrix-date').value = currentDate;
+    await loadMatrix();
+});
+
+function changeDate(delta) {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + delta);
+    currentDate = d.toISOString().slice(0, 10);
+    document.getElementById('matrix-date').value = currentDate;
+    loadMatrix();
+}
+
+function setToday() {
+    currentDate = new Date().toISOString().slice(0, 10);
+    document.getElementById('matrix-date').value = currentDate;
+    loadMatrix();
+}
+
+async function loadMatrix() {
+    currentDate = document.getElementById('matrix-date').value;
+    document.getElementById('matrix-date-display').textContent = app.formatDate(currentDate);
+
+    try {
+        const res = await app.api(`schedule.php?date=${currentDate}`);
+        const { courts, slots, matrix } = res;
+
+        // Render Head
+        const headRow = document.getElementById('table-head-row');
+        headRow.innerHTML = '<th style="width: 130px; position: sticky; left: 0; background: #f4f7f0; z-index: 2;">Khung Giờ</th>';
+        courts.forEach(c => {
+            const th = document.createElement('th');
+            th.innerHTML = `<div>${c.name}</div><small style="font-weight: normal; color: var(--muted);">${c.type}</small>`;
+            headRow.appendChild(th);
+        });
+
+        // Render Body
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+
+        slots.forEach(s => {
+            const tr = document.createElement('tr');
+            
+            const tdTime = document.createElement('td');
+            tdTime.className = 'time-col';
+            tdTime.style.fontWeight = '700';
+            tdTime.textContent = `${s.start_time} - ${s.end_time}`;
+            tr.appendChild(tdTime);
+
+            courts.forEach(c => {
+                const td = document.createElement('td');
+                const booking = matrix[c.id] ? matrix[c.id][s.id] : null;
+
+                if (booking) {
+                    const statusClass = (booking.status === 'confirmed' || booking.status === 'completed') ? 'confirmed' : 'pending';
+                    td.innerHTML = `
+                        <div class="schedule-cell ${statusClass}">
+                            <strong>${booking.customer_name}</strong>
+                            <small>${booking.customer_phone || ''}</small>
+                            <span style="font-size: 9px; display: inline-block; margin-top: 2px;">#${booking.id}</span>
+                        </div>
+                    `;
+                } else {
+                    const isClosed = (s.id < c.open_hour || s.id >= c.close_hour);
+                    if (isClosed) {
+                        td.innerHTML = `<span style="color: #cbd5e1; font-size: 11px;">Đóng cửa</span>`;
+                    } else {
+                        td.innerHTML = `<span class="empty-cell" style="color: #94a3b8; font-size: 11px;">Trống</span>`;
+                    }
+                }
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+
+    } catch (e) {
+        console.error(e);
+    }
+}
+</script>
+</body>
+</html>

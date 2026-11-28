@@ -1,0 +1,26 @@
+/* ============================================================
+   SCHEDULE.CSS - MA TRẬN LỊCH SÂN THEO NGÀY
+   ============================================================ */
+
+.matrix-cell {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+
+.matrix-cell.booked {
+  background: #eef5e9;
+  border-left: 3px solid var(--green);
+  color: var(--green);
+}
+
+.matrix-cell.pending {
+  background: #fffbeb;
+  border-left: 3px solid var(--warning);
+  color: #92400e;
+}
+
+.matrix-cell.empty {
+  color: #9aa59b;
+  font-style: italic;
+}

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài Khoản & Phân Quyền - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/users.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <!-- TIÊU ĐỀ TRANG -->
+            <div class="page-heading">
+                <div>
+                    <h1>Quản lý tài khoản</h1>
+                    <p>Thông tin khách hàng và quyền sử dụng trong hệ thống.</p>
+                </div>
+            </div>
+
+            <!-- THANH TÌM KIẾM & BỘ LỌC -->
+            <div class="users-toolbar">
+                <div class="users-toolbar-search">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7e9c75" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="user-search-input" placeholder="Tìm theo tên, email hoặc số điện thoại..." oninput="filterUsers()">
+                </div>
+                <div>
+                    <span id="user-count" style="font-size: 13px; color: var(--muted);">Đang tải...</span>
+                </div>
+            </div>
+
+            <!-- BẢNG DANH SÁCH TÀI KHOẢN -->
+            <div class="users-table-panel">
+                <div class="users-table-wrap">
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Người dùng</th>
+                                <th>Email</th>
+                                <th>Điện thoại</th>
+                                <th>Vai trò</th>
+                                <th>Trạng thái</th>
+                                <th style="text-align: right;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody">
+                            <!-- Render bằng Javascript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- HƯỚNG DẪN BỔ SUNG GIỐNG CẦU LÔNG ONLINE -->
+            <div class="users-help-note">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                <span>
+                    <strong>Cơ chế phân quyền:</strong> Người dùng đăng ký tài khoản mới mặc định mang vai trò <strong>Khách hàng</strong>. Quản trị viên có thể đổi vai trò thành <strong>Chủ sân</strong> hoặc <strong>Quản trị viên</strong> trực tiếp tại cột Vai trò. Mã tài khoản người dùng được hiển thị nhỏ bên dưới tên để đối soát khi bàn giao sân.
+                </span>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+    let allUsers = [];
+    let currentUser = null;
+
+    const ROLES = {
+        customer: 'Khách hàng',
+        owner: 'Chủ sân',
+        admin: 'Quản trị viên'
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        currentUser = await app.initLayout('phan_quyen.html', 'Tài khoản & phân quyền', 'Thông tin khách hàng và quyền sử dụng.');
+
+        if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'owner')) {
+            alert('Bạn không có quyền truy cập trang Quản lý tài khoản & phân quyền.');
+            window.location.href = 'dang_nhap.html';
+            return;
+        }
+
+        await loadUsersData();
+    });
+
+    async function loadUsersData() {
+        try {
+            const res = await app.api('admin_users.php');
+            allUsers = res.users || [];
+            document.getElementById('user-count').innerHTML = `Tổng số <strong>${allUsers.length}</strong> tài khoản`;
+            filterUsers();
+        } catch (err) {
+            app.toast(err.message, 'error');
+        }
+    }
+
+    function filterUsers() {
+        const q = (document.getElementById('user-search-input').value || '').toLowerCase().trim();
+        const filtered = allUsers.filter(u => 
+            (u.name || '').toLowerCase().includes(q) ||
+            (u.email || '').toLowerCase().includes(q) ||
+            (u.phone || '').toLowerCase().includes(q) ||
+            (u.id || '').toLowerCase().includes(q)
+        );
+
+        renderUsers(filtered);
+    }
+
+    function renderUsers(list) {
+        const tbody = document.getElementById('users-tbody');
+        if (!list || list.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--muted);">
+                        Không tìm thấy tài khoản người dùng nào phù hợp.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        const isAdmin = currentUser && currentUser.role === 'admin';
+
+        tbody.innerHTML = list.map(u => {
+            const isActive = Number(u.active) === 1;
+            const isSelf = currentUser && currentUser.id === u.id;
+
+            return `
+            <tr>
+                <td class="user-name-cell">
+                    <strong>${escapeHtml(u.name)}</strong>
+                    <small>ID: ${escapeHtml(u.id)}</small>
+                </td>
+                <td>${escapeHtml(u.email)}</td>
+                <td>${escapeHtml(u.phone || '—')}</td>
+                <td>
+                    ${isAdmin && !isSelf ? `
+                        <select class="role-select" onchange="changeUserRole('${u.id}', this.value)">
+                            <option value="customer" ${u.role === 'customer' ? 'selected' : ''}>Khách hàng</option>
+                            <option value="owner" ${u.role === 'owner' ? 'selected' : ''}>Chủ sân</option>
+                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Quản trị viên</option>
+                        </select>
+                    ` : `
+                        <span style="font-weight: 600; color: #355038;">${ROLES[u.role] || u.role}</span>
+                    `}
+                </td>
+                <td>
+                    <span class="badge ${isActive ? 'badge-active' : 'badge-inactive'}">
+                        ${isActive ? 'Đang sử dụng' : 'Đã khóa'}
+                    </span>
+                </td>
+                <td style="text-align: right;">
+                    ${isAdmin && !isSelf ? `
+                        <button class="user-action-btn ${isActive ? 'btn-lock' : 'btn-unlock'}" onclick="toggleUserStatus('${u.id}', ${isActive ? 0 : 1})">
+                            ${isActive ? 'Khóa tài khoản' : 'Mở khóa'}
+                        </button>
+                    ` : `
+                        <span style="font-size: 11px; color: var(--muted);">${isSelf ? 'Tài khoản của bạn' : '—'}</span>
+                    `}
+                </td>
+            </tr>
+            `;
+        }).join('');
+    }
+
+    async function changeUserRole(userId, newRole) {
+        if (!confirm(`Xác nhận đổi vai trò tài khoản thành "${ROLES[newRole]}"?`)) {
+            loadUsersData();
+            return;
+        }
+
+        try {
+            const res = await app.api('admin_users.php', 'PUT', {
+                id: userId,
+                role: newRole
+            });
+            app.toast(res.message || 'Đã phân quyền thành công!');
+            await loadUsersData();
+        } catch (err) {
+            app.toast(err.message, 'error');
+            await loadUsersData();
+        }
+    }
+
+    async function toggleUserStatus(userId, newActive) {
+        const actionText = newActive === 1 ? 'mở khóa' : 'khóa';
+        if (!confirm(`Bạn có chắc chắn muốn ${actionText} tài khoản này?`)) {
+            return;
+        }
+
+        try {
+            const res = await app.api('admin_users.php', 'PUT', {
+                id: userId,
+                active: newActive
+            });
+            app.toast(res.message || `Đã ${actionText} tài khoản thành công!`);
+            await loadUsersData();
+        } catch (err) {
+            app.toast(err.message, 'error');
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+</script>
+
+</body>
+</html>

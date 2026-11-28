@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/login.css">
+</head>
+<body style="background: radial-gradient(ellipse at top right, #e2ebd5, transparent 60%), var(--bg); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
+
+<div class="panel" style="width: 440px; max-width: 100%; padding: 36px; border-radius: 18px; box-shadow: 0 15px 40px rgba(23, 79, 61, 0.1);">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+        <div style="width: 44px; height: 48px; background: var(--green); color: var(--lime); border-radius: 12px; display: grid; place-items: center;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 8a6 7 0 1 1-12 0a6 7 0 0 1 12 0 M10 14l-7 8 M9 4l9 7 M7 7l9 7 M12 2 8 12 M16 4l-5 10"/></svg>
+        </div>
+        <div>
+            <h1 style="font-size: 20px; margin: 0; color: var(--ink);">Cầu Lông Online</h1>
+            <span style="font-size: 10.5px; color: var(--muted); letter-spacing: 1px;">QUY NHƠN BADMINTON HUB</span>
+        </div>
+    </div>
+
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Chào mừng trở lại</h2>
+    <p style="font-size: 13px; color: var(--muted); margin-bottom: 24px;">Đăng nhập để xem lịch chơi, đặt sân và quản lý vé của bạn.</p>
+
+    <div id="error-alert" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;"></div>
+    <div id="success-alert" style="display: none; background: #effaf1; border: 1px solid #b7dfbf; color: #176b3a; padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;">Đăng nhập thành công. Đang mở trang chủ...</div>
+
+    <form id="login-form" onsubmit="event.preventDefault(); handleLogin();">
+        <div class="field">
+            <span>Địa chỉ Email:</span>
+            <input type="email" id="login-email" required placeholder="nhapemail@example.com">
+        </div>
+        <div class="field">
+            <span>Mật khẩu:</span>
+            <input type="password" id="login-password" required placeholder="Nhập mật khẩu">
+        </div>
+
+        <button type="submit" id="btn-login" class="btn primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 14px; margin-top: 10px;">
+            Đăng Nhập Ngay &rarr;
+        </button>
+    </form>
+
+    <div style="text-align: center; margin-top: 20px; font-size: 13px;">
+        <span style="color: var(--muted);">Chưa có tài khoản?</span>
+        <a href="dang_ky.html" style="color: var(--green); font-weight: 700; margin-left: 4px;">Đăng ký ngay</a>
+        <div style="margin-top: 10px;">
+            <a href="trang_chu.html" style="color: var(--muted); font-size: 12px;">&larr; Về trang chủ</a>
+        </div>
+    </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+async function handleLogin() {
+    const btn = document.getElementById('btn-login');
+    const alertBox = document.getElementById('error-alert');
+    const successBox = document.getElementById('success-alert');
+    alertBox.style.display = 'none';
+    successBox.style.display = 'none';
+
+    btn.disabled = true;
+    btn.textContent = 'Đang xác thực...';
+
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-password').value;
+
+    try {
+        await app.api('auth.php?action=login', 'POST', {
+            email: email,
+            password: password
+        });
+
+        successBox.style.display = 'block';
+        btn.style.display = 'none';
+        setTimeout(() => {
+            window.location.href = 'trang_chu.html';
+        }, 600);
+    } catch (e) {
+        alertBox.textContent = e.message;
+        alertBox.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Đăng Nhập Ngay →';
+    }
+}
+</script>
+</body>
+</html>

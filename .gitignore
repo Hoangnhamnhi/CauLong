@@ -1,0 +1,12 @@
+# Biến môi trường & cấu hình nhạy cảm
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel
+
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db
+*.log

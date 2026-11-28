@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh Toán Đặt Sân - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/payment.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <div class="payment-page-wrap">
+                <div class="page-heading">
+                    <div>
+                        <h1>Thanh Toán Xác Nhận Đặt Sân</h1>
+                        <p>Quét mã VietQR hoặc chọn phương thức thanh toán để nhận vé điện tử</p>
+                    </div>
+                </div>
+
+                <!-- KHUNG ĐANG TẢI / LỖI -->
+                <div id="loading-box" class="panel" style="padding: 40px; text-align: center; color: var(--muted);">
+                    Đang tải thông tin đơn đặt sân từ CSDL MySQL...
+                </div>
+
+                <!-- NỘI DUNG THANH TOÁN -->
+                <div id="payment-content" style="display: none;" class="payment-grid">
+                    <div>
+                        <!-- ĐỒNG HỒ ĐẾM NGƯỢC 15 PHÚT -->
+                        <div class="hold-clock-card">
+                            <div>
+                                <small style="display: block; font-size: 11px; letter-spacing: 1px; color: #a5d6a7; text-transform: uppercase; font-weight: 700;">
+                                    Thời Gian Giữ Chỗ Còn Lại
+                                </small>
+                                <strong id="countdown-text" class="hold-clock">15:00</strong>
+                            </div>
+                            <span class="pulse-indicator">⏳ Đang giữ chỗ</span>
+                        </div>
+
+                        <!-- KHU VỰC QUÉT MÃ VIETQR -->
+                        <div class="vietqr-box" style="margin-top: 20px;">
+                            <span class="eyebrow" style="margin-bottom: 6px;">QUÉT MÃ CHUYỂN KHOẢN NHANH</span>
+                            <h3 style="font-size: 16px; margin-bottom: 12px; color: var(--green);">Mã Thanh Toán VietQR Tự Sinh</h3>
+                            
+                            <div class="vietqr-frame">
+                                <img id="vietqr-img" src="" alt="VietQR" style="width: 230px; height: 230px; object-fit: contain; display: block;">
+                            </div>
+
+                            <p style="font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.5;">
+                                Mở ứng dụng ngân hàng bất kỳ (Vietcombank, MB, Techcombank...) hoặc ví điện tử để quét mã thanh toán tự động đúng số tiền và nội dung.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- CHI TIẾT ĐƠN HÀNG VÀ CHỌN SỐ TIỀN THANH TOÁN -->
+                    <div>
+                        <div class="panel" style="padding: 26px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                                <h3 style="font-size: 17px; margin: 0;">Thông Tin Đơn <span id="booking-id" style="color: var(--green); font-weight: 700;">...</span></h3>
+                                <span class="badge badge-pending">Chờ thanh toán</span>
+                            </div>
+
+                            <div style="background: #f7f9f5; border-radius: 10px; padding: 16px; margin-bottom: 20px; border: 1px solid var(--line);">
+                                <div style="font-size: 15px; font-weight: 700; color: var(--green); margin-bottom: 4px;" id="order-court-name">...</div>
+                                <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 6px;" id="order-court-addr">📍 ...</div>
+                                <div style="font-size: 13px; font-weight: 600;" id="order-time">📅 ...</div>
+                            </div>
+
+                            <div class="field" style="margin-bottom: 18px;">
+                                <span>Lựa chọn mức thanh toán:</span>
+                                <div style="display: flex; gap: 12px; margin-top: 8px;">
+                                    <label class="pay-option selected" id="lbl-deposit" style="flex: 1;">
+                                        <input type="radio" name="pay_type" value="deposit" checked onchange="updatePaymentMode()">
+                                        <div style="font-weight: 700; margin-top: 4px;">Cọc 30%</div>
+                                        <small id="opt-deposit" style="color: var(--green); font-weight: 700; font-size: 12.5px;">...</small>
+                                    </label>
+                                    <label class="pay-option" id="lbl-full" style="flex: 1;">
+                                        <input type="radio" name="pay_type" value="full" onchange="updatePaymentMode()">
+                                        <div style="font-weight: 700; margin-top: 4px;">Trả 100%</div>
+                                        <small id="opt-full" style="color: var(--green); font-weight: 700; font-size: 12.5px;">...</small>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="field" style="margin-bottom: 18px;">
+                                <span>Phương thức thanh toán:</span>
+                                <select id="pay-method" style="padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); width: 100%; font-size: 13.5px;">
+                                    <option value="VietQR">Chuyển khoản VietQR (Khuyên dùng)</option>
+                                    <option value="MoMo">Ví điện tử MoMo</option>
+                                    <option value="VNPay">Cổng thanh toán VNPAY</option>
+                                    <option value="Cash">Tiền mặt tại quầy lễ tân</option>
+                                </select>
+                            </div>
+
+                            <div class="price-row" style="margin-top: 14px;">
+                                <span>Tổng tiền sân:</span>
+                                <span id="bill-total">...</span>
+                            </div>
+                            <div class="price-row total">
+                                <span>Số tiền cần thanh toán ngay:</span>
+                                <strong id="bill-pay-now" style="color: var(--green); font-size: 19px;">...</strong>
+                            </div>
+
+                            <button id="btn-confirm-pay" onclick="confirmPayment()" class="btn primary" style="width: 100%; justify-content: center; padding: 14px; font-size: 14px; margin-top: 20px;">
+                                ✓ Xác Nhận Đã Thanh Toán & Xuất Vé
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+let bookingData = null;
+let countdownTimer = null;
+let currentAmount = 0;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await app.initLayout('tim_san.html', 'Thanh Toán Đặt Sân', 'Đồng hồ đếm ngược 15 phút & VietQR');
+
+    const params = new URLSearchParams(window.location.search);
+    const bookingId = params.get('id');
+
+    if (!bookingId) {
+        alert('Không tìm thấy mã đơn đặt sân!');
+        window.location.href = 'tim_san.html';
+        return;
+    }
+
+    try {
+        let res;
+        try {
+            res = await app.api(`booking.php?action=detail&id=${encodeURIComponent(bookingId)}`);
+        } catch (err1) {
+            // Fallback sang payment.php nếu booking.php lỗi
+            res = await app.api(`payment.php?id=${encodeURIComponent(bookingId)}`);
+        }
+
+        bookingData = res.booking;
+
+        if (!bookingData) {
+            throw new Error('Không tìm thấy thông tin đơn đặt sân.');
+        }
+
+        if (bookingData.status === 'confirmed' || bookingData.status === 'completed') {
+            alert('Đơn này đã được xác nhận thanh toán rồi!');
+            window.location.href = 've_dien_tu.html?id=' + bookingData.id;
+            return;
+        }
+
+        if (bookingData.status === 'expired') {
+            document.getElementById('loading-box').innerHTML = `
+                <div style="color: #b91c1c; font-size: 15px; font-weight: 700; margin-bottom: 10px;">
+                    Đơn đặt sân này đã hết hạn 15 phút giữ chỗ!
+                </div>
+                <p style="color: var(--muted); font-size: 13px; margin-bottom: 20px;">
+                    Khung giờ đã được giải phóng để khách khác có thể đặt. Vui lòng chọn lại khung giờ mới.
+                </p>
+                <a href="tim_san.html" class="btn primary">Quay lại Tìm & Đặt sân</a>
+            `;
+            return;
+        }
+
+        document.getElementById('booking-id').textContent = '#' + bookingData.id;
+        document.getElementById('order-court-name').textContent = bookingData.court_name;
+        document.getElementById('order-court-addr').textContent = '📍 ' + (bookingData.court_address || 'TP. Quy Nhơn');
+        document.getElementById('order-time').textContent = `📅 ${app.formatDate(bookingData.play_date)} · 🕒 ${bookingData.start_time} - ${bookingData.end_time}`;
+        document.getElementById('bill-total').textContent = app.money(bookingData.total);
+
+        const depositVal = Math.ceil(Number(bookingData.total) * 0.3);
+        document.getElementById('opt-deposit').textContent = app.money(depositVal);
+        document.getElementById('opt-full').textContent = app.money(bookingData.total);
+
+        updatePaymentMode();
+        startCountdown(bookingData.hold_until);
+
+        document.getElementById('loading-box').style.display = 'none';
+        document.getElementById('payment-content').style.display = 'grid';
+
+    } catch (e) {
+        document.getElementById('loading-box').innerHTML = `
+            <div style="color: #b91c1c; font-size: 15px; font-weight: 600; margin-bottom: 12px;">
+                Lỗi: ${escapeHtml(e.message)}
+            </div>
+            <a href="tim_san.html" class="btn secondary">Quay lại trang tìm sân</a>
+        `;
+    }
+});
+
+function updatePaymentMode() {
+    const selectedRadio = document.querySelector('input[name="pay_type"]:checked');
+    const payType = selectedRadio ? selectedRadio.value : 'deposit';
+
+    document.getElementById('lbl-deposit').classList.toggle('selected', payType === 'deposit');
+    document.getElementById('lbl-full').classList.toggle('selected', payType === 'full');
+
+    const total = Number(bookingData.total || 0);
+    const deposit = Math.ceil(total * 0.3);
+
+    currentAmount = payType === 'deposit' ? deposit : total;
+    document.getElementById('bill-pay-now').textContent = app.money(currentAmount);
+
+    const desc = encodeURIComponent(`CL ${bookingData.id}`);
+    const qrUrl = `https://img.vietqr.io/image/970422-75200499999-compact2.png?amount=${currentAmount}&addInfo=${desc}&accountName=SAN%20CAU%20LONG%20QUY%20NHON`;
+    document.getElementById('vietqr-img').src = qrUrl;
+}
+
+function startCountdown(holdUntilStr) {
+    if (!holdUntilStr) return;
+    const target = new Date(holdUntilStr.replace(' ', 'T')).getTime();
+    const clockEl = document.getElementById('countdown-text');
+
+    if (countdownTimer) clearInterval(countdownTimer);
+
+    countdownTimer = setInterval(() => {
+        const now = new Date().getTime();
+        const diff = target - now;
+
+        if (diff <= 0) {
+            clearInterval(countdownTimer);
+            clockEl.textContent = '00:00';
+            clockEl.style.color = '#ef4444';
+            alert('Thời gian giữ chỗ 15 phút đã hết hạn!');
+            window.location.href = 'tim_san.html';
+            return;
+        }
+
+        const mins = Math.floor(diff / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        clockEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }, 1000);
+}
+
+async function confirmPayment() {
+    const btn = document.getElementById('btn-confirm-pay');
+    btn.disabled = true;
+    btn.textContent = 'Đang xác nhận giao dịch...';
+
+    const method = document.getElementById('pay-method').value;
+
+    try {
+        await app.api('payment.php', 'POST', {
+            booking_id: bookingData.id,
+            amount: currentAmount,
+            method: method,
+            idempotency_key: 'pay-' + Date.now()
+        });
+
+        app.toast('Xác nhận thanh toán thành công! Đang chuyển đến vé điện tử...');
+        setTimeout(() => {
+            window.location.href = 've_dien_tu.html?id=' + encodeURIComponent(bookingData.id);
+        }, 800);
+    } catch (e) {
+        alert('Lỗi: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = '✓ Xác Nhận Đã Thanh Toán & Xuất Vé';
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+}
+</script>
+</body>
+</html>

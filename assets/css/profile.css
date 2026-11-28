@@ -1,0 +1,16 @@
+/* ============================================================
+   PROFILE.CSS - THÔNG TIN TÀI KHOẢN & ĐỔI MẬT KHẨU
+   ============================================================ */
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  max-width: 950px;
+}
+
+@media (max-width: 768px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}

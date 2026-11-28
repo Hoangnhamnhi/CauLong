@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dự Báo Nhu Cầu & Giờ Chơi - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/forecast.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <!-- HERO COVER -->
+            <section class="ml-cover">
+                <div class="ml-cover-copy">
+                    <span class="ml-kicker">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        TRỢ LÝ DỮ LIỆU SÂN CẦU LÔNG
+                    </span>
+                    <h2>Hiểu lịch đặt.<br><span>Chủ động giờ chơi.</span></h2>
+                    <p>Học từ lịch sử để ước tính <strong>bao nhiêu lượt đặt sân</strong> sẽ có trong từng giờ của ngày bạn chọn, giúp bạn né giờ đông và săn khung giờ giá tốt.</p>
+                    <div class="ml-cover-tags">
+                        <span><i id="tag-days-dot"></i> <strong id="tag-days">0</strong> ngày lịch sử</span>
+                        <span><strong id="tag-samples">0</strong> mẫu ngày–giờ</span>
+                        <span>KNN + RAG (MySQL thực tế)</span>
+                    </div>
+                </div>
+                <div class="ml-cover-visual" aria-hidden="true">
+                    <div class="ml-mini-card">
+                        <span>NHỊP CHƠI TRONG NGÀY</span>
+                        <div class="ml-mini-bars" id="ml-mini-bars">
+                            <i style="height: 8%;"></i>
+                            <i style="height: 8%;"></i>
+                            <i style="height: 8%;"></i>
+                            <i style="height: 8%;"></i>
+                            <i style="height: 8%;"></i>
+                            <i style="height: 8%;"></i>
+                            <i style="height: 8%;"></i>
+                            <i style="height: 8%;"></i>
+                        </div>
+                        <div class="ml-mini-bottom">
+                            <span>06:00</span>
+                            <span>22:00</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BỘ ĐIỀU KHIỂN & CHỌN NGÀY -->
+            <div class="ml-controls">
+                <div class="field" style="min-width: 220px; margin: 0;">
+                    <span style="font-size: 11.5px; font-weight: 600; color: var(--muted);">Bạn muốn xem ngày nào?</span>
+                    <input type="date" id="forecast-date" onchange="loadForecast()" style="padding: 10px 14px;">
+                </div>
+                <div class="ml-control-meta">
+                    <span>Mô hình dự báo</span>
+                    <strong id="model-name-text">KNN Regression + RAG (MySQL thực tế)</strong>
+                    <small id="weekend-status-text" style="color: var(--green);">Ngày thường trong tuần</small>
+                </div>
+                <button class="btn secondary" onclick="loadForecast()">
+                    Làm mới dự báo
+                </button>
+            </div>
+
+            <!-- 3 THẺ TỔNG QUAN DỰ BÁO -->
+            <div class="ml-summary-grid">
+                <!-- Thẻ 1: Giờ cao điểm -->
+                <div class="ml-summary-card peak">
+                    <span class="label">GIỜ CAO ĐIỂM NHẤT</span>
+                    <strong id="card-peak-hour" style="color: #b91c1c;">--:--</strong>
+                    <p id="card-peak-desc">Chưa có dữ liệu lịch sử thực tế.</p>
+                </div>
+
+                <!-- Thẻ 2: Giờ vàng tiết kiệm -->
+                <div class="ml-summary-card quiet">
+                    <span class="label">GIỜ VÀNG TIẾT KIỆM</span>
+                    <strong id="card-quiet-hour" style="color: var(--green);">--:--</strong>
+                    <p id="card-quiet-desc">Chưa có dữ liệu lịch sử thực tế.</p>
+                </div>
+
+                <!-- Thẻ 3: Tỷ lệ công suất bình quân -->
+                <div class="ml-summary-card">
+                    <span class="label">CÔNG SUẤT DỰ KIẾN TRONG NGÀY</span>
+                    <strong id="card-avg-occupancy">0%</strong>
+                    <p>Tính trực tiếp từ dữ liệu đặt sân thực tế trong MySQL.</p>
+                </div>
+            </div>
+
+            <!-- BIỂU ĐỒ 16 KHUNG GIỜ -->
+            <div class="forecast-chart-card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                    <div>
+                        <h3 style="font-size: 16px; font-weight: 750; margin: 0 0 4px;">Dự báo mật độ 16 khung giờ</h3>
+                        <p style="font-size: 12px; color: var(--muted); margin: 0;">Ước tính tỷ lệ lấp đầy từ 06:00 đến 22:00. Nhấp vào cột để xem chi tiết.</p>
+                    </div>
+                    <div style="display: flex; gap: 14px; font-size: 11.5px; color: var(--muted);">
+                        <span style="display: flex; align-items: center; gap: 5px;">
+                            <i style="width: 10px; height: 10px; background: #e05244; border-radius: 2px; display: inline-block;"></i> Cao điểm (&gt;65%)
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 5px;">
+                            <i style="width: 10px; height: 10px; background: #256148; border-radius: 2px; display: inline-block;"></i> Giờ vàng (&lt;35%)
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 5px;">
+                            <i style="width: 10px; height: 10px; background: #a2c6a0; border-radius: 2px; display: inline-block;"></i> Bình thường
+                        </span>
+                    </div>
+                </div>
+
+                <div id="forecast-bars-container" class="forecast-bars-grid"></div>
+            </div>
+
+            <!-- GỢI Ý GIỜ CHƠI -->
+            <div class="tips-grid">
+                <div class="tip-box peak">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <span style="font-size: 22px;">🔥</span>
+                        <h3 style="font-size: 16px; color: #b91c1c; margin: 0;">Khung Giờ Cao Điểm</h3>
+                    </div>
+                        <p style="font-size: 13px; color: var(--muted); margin-bottom: 14px;">
+                            Mô hình học từ các ngày đã có lịch đặt và tìm những ngày có thứ tương tự để ước tính nhu cầu:
+                    </p>
+                    <div id="peak-slots-container" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+                </div>
+
+                <div class="tip-box quiet">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <span style="font-size: 22px;">✨</span>
+                        <h3 style="font-size: 16px; color: var(--green); margin: 0;">Khung Giờ Vàng Tiết Kiệm</h3>
+                    </div>
+                        <p style="font-size: 13px; color: var(--muted); margin-bottom: 14px;">
+                            Các khung giờ có dự báo thấp hơn dựa trên dữ liệu lịch đặt thực tế trong database:
+                    </p>
+                    <div id="quiet-slots-container" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        await app.initLayout('du_bao.html', 'Dự báo nhu cầu', 'Dự báo mật độ đặt sân & gợi ý giờ chơi');
+
+        // Mặc định chọn ngày mai
+        const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+        document.getElementById('forecast-date').value = tomorrow;
+
+        await loadForecast();
+    });
+
+    async function loadForecast() {
+        const date = document.getElementById('forecast-date').value;
+        if (!date) return;
+
+        try {
+            const res = await app.api(`forecast.php?date=${date}`);
+
+            // 1. Cập nhật meta & tags
+            if (res.model) {
+                document.getElementById('model-name-text').textContent = res.model.name;
+                document.getElementById('tag-days').textContent = res.model.days;
+                document.getElementById('tag-samples').textContent = res.model.samples.toLocaleString('vi-VN');
+            }
+
+            if (res.is_weekend) {
+                document.getElementById('weekend-status-text').textContent = 'Cuối tuần (Thứ 7 / Chủ Nhật)';
+                document.getElementById('weekend-status-text').style.color = '#d97706';
+            } else {
+                document.getElementById('weekend-status-text').textContent = 'Ngày thường trong tuần';
+                document.getElementById('weekend-status-text').style.color = 'var(--green)';
+            }
+
+            // 2. Cập nhật 3 thẻ tóm tắt (chỉ dùng dữ liệu thật, không dùng rate ảo)
+            const peak = res.peak_slots && res.peak_slots.length ? res.peak_slots[0] : null;
+            const quiet = res.quiet_slots && res.quiet_slots.length ? res.quiet_slots[0] : null;
+
+            if (peak) {
+                document.getElementById('card-peak-hour').textContent = `${peak.start_time} – ${peak.end_time}`;
+                document.getElementById('card-peak-desc').textContent = `Dự kiến lấp đầy ~${peak.occupancy}% (${peak.predicted} lượt). Đặt sớm để giữ chỗ.`;
+            } else {
+                document.getElementById('card-peak-hour').textContent = '--:--';
+                document.getElementById('card-peak-desc').textContent = res.available
+                    ? 'Không có khung giờ nào vượt ngưỡng cao điểm (>=65%).'
+                    : 'Chưa có dữ liệu đặt sân thực tế để xác định giờ cao điểm.';
+            }
+
+            if (quiet) {
+                document.getElementById('card-quiet-hour').textContent = `${quiet.start_time} – ${quiet.end_time}`;
+                document.getElementById('card-quiet-desc').textContent = `Dự kiến ~${quiet.occupancy}% lấp đầy (${quiet.predicted} lượt). Thoải mái chọn sân.`;
+            } else {
+                document.getElementById('card-quiet-hour').textContent = '--:--';
+                document.getElementById('card-quiet-desc').textContent = res.available
+                    ? 'Không có khung giờ vắng nổi bật (<=30%).'
+                    : 'Chưa có dữ liệu đặt sân thực tế để gợi ý giờ vàng.';
+            }
+
+            document.getElementById('card-avg-occupancy').textContent = `${res.avg_occupancy}%`;
+
+            // 3. Render 16 khung giờ & mini bars
+            renderForecastBars(res.predictions || []);
+            renderMiniBars(res.predictions || []);
+
+            // 4. Render peak & quiet tags
+            renderTags('peak-slots-container', res.peak_slots || [], 'danger');
+            renderTags('quiet-slots-container', res.quiet_slots || [], 'confirmed');
+
+            // 5. Cập nhật dữ liệu RAG cho icon trợ lý nổi
+            if (res.rag && app.rag) {
+                app.rag.setData(res.rag);
+            }
+        } catch (err) {
+            console.error(err);
+            app.toast(err.message, 'danger');
+        }
+    }
+
+    function renderMiniBars(slots) {
+        const mini = document.getElementById('ml-mini-bars');
+        if (!mini || !slots.length) return;
+        const sampled = slots.filter((_, idx) => idx % 2 === 0).slice(0, 8);
+        mini.innerHTML = sampled.map(s => {
+            const h = Math.max(8, Number(s.occupancy || 0));
+            return `<i style="height: ${h}%;"></i>`;
+        }).join('');
+    }
+
+    function renderForecastBars(slots) {
+        const container = document.getElementById('forecast-bars-container');
+        container.innerHTML = '';
+
+        if (!slots.length) {
+            container.innerHTML = `<div style="margin: auto; color: var(--muted); font-size: 13px;">Không có dữ liệu dự báo.</div>`;
+            return;
+        }
+
+        slots.forEach(s => {
+            const occ = Number(s.occupancy || 0);
+            const heightPct = Math.max(8, occ);
+
+            let typeClass = '';
+            if (occ >= 65) typeClass = 'peak';
+            else if (occ <= 30) typeClass = 'quiet';
+
+            const col = document.createElement('div');
+            col.className = 'forecast-col';
+            col.title = `Khung giờ ${s.start_time} - ${s.end_time}: Dự báo ${occ}% lấp đầy (${s.predicted} lượt đặt)`;
+            col.innerHTML = `
+                <span class="bar-val-label" style="font-size: 9px;">${occ}%</span>
+                <div class="forecast-pillar ${typeClass}" style="height: ${heightPct}%;"></div>
+                <span class="bar-x-label">${s.start_time}</span>
+            `;
+            col.onclick = () => {
+                alert(`Khung giờ ${s.start_time} – ${s.end_time}\nDự báo: ~${s.predicted} lượt đặt (${occ}% công suất)\nTrạng thái: ${occ >= 65 ? 'Giờ cao điểm (Đông)' : (occ <= 30 ? 'Giờ vàng (Vắng & Thoải mái)' : 'Bình thường')}`);
+            };
+            container.appendChild(col);
+        });
+    }
+
+    function renderTags(containerId, list, badgeType) {
+        const box = document.getElementById(containerId);
+        box.innerHTML = '';
+
+        if (!list.length) {
+            box.innerHTML = '<span style="color: var(--muted); font-size: 12.5px;">Không có khung giờ trong nhóm này.</span>';
+            return;
+        }
+
+        list.forEach(s => {
+            const span = document.createElement('span');
+            span.className = `badge badge-${badgeType}`;
+            span.style.padding = '6px 12px';
+            span.style.fontSize = '12px';
+            span.textContent = `${s.start_time} – ${s.end_time} (${s.occupancy}%)`;
+            box.appendChild(span);
+        });
+    }
+</script>
+</body>
+</html>

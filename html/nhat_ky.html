@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhật Ký Hoạt Động - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <style>
+        .audit-card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(23, 79, 61, 0.03);
+        }
+
+        .audit-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .audit-table th {
+            background: #f8faf6;
+            color: #556858;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+        }
+
+        .audit-table td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line);
+            font-size: 13.5px;
+            color: var(--ink);
+        }
+
+        .audit-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .audit-table tbody tr:hover td {
+            background: #fafcfa;
+        }
+
+        .action-tag {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            background: #eef3e8;
+            color: var(--green);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <!-- TIÊU ĐỀ TRANG -->
+            <div class="page-heading">
+                <div>
+                    <h1>Nhật ký hoạt động</h1>
+                    <p>Lịch sử thao tác quản lý trong hệ thống.</p>
+                </div>
+            </div>
+
+            <!-- BẢNG NHẬT KÝ -->
+            <div class="audit-card">
+                <table class="audit-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 24%;">Thời gian</th>
+                            <th style="width: 26%;">Người thực hiện</th>
+                            <th style="width: 25%;">Hành động</th>
+                            <th style="width: 25%;">Đối tượng</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-table-body">
+                        <tr>
+                            <td colspan="4" style="text-align: center; padding: 40px; color: var(--muted);">Đang tải nhật ký...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+    const ACTION_MAP = {
+        'payment.success': 'Thanh toán thành công',
+        'payment.failed': 'Thanh toán thất bại',
+        'price.update': 'Cập nhật giá theo giờ',
+        'court.create': 'Thêm sân mới',
+        'court.update': 'Cập nhật thông tin sân',
+        'booking.create': 'Tạo đơn đặt sân',
+        'booking.cancel': 'Hủy đơn đặt sân',
+        'user.update': 'Đổi phân quyền tài khoản'
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        const user = await app.initLayout('nhat_ky.html', 'Nhật ký hoạt động', 'Lịch sử thao tác quản lý trong hệ thống.');
+
+        if (!user || (user.role !== 'admin' && user.role !== 'owner')) {
+            alert('Bạn cần quyền Quản trị viên để xem nhật ký hoạt động.');
+            window.location.href = 'dang_nhap.html';
+            return;
+        }
+
+        await loadAuditLogs();
+    });
+
+    async function loadAuditLogs() {
+        try {
+            const res = await app.api('admin_audit.php');
+            const logs = res.logs || [];
+            const tbody = document.getElementById('audit-table-body');
+            tbody.innerHTML = '';
+
+            if (!logs.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 40px; color: var(--muted);">
+                            Chưa có nhật ký hoạt động nào.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            logs.forEach(l => {
+                const tr = document.createElement('tr');
+                const timeStr = app.formatDateTime(l.created_at);
+                const actionLabel = ACTION_MAP[l.action] || l.action;
+
+                tr.innerHTML = `
+                    <td style="color: var(--muted); font-size: 13px;">${timeStr}</td>
+                    <td>
+                        <strong>${escapeHtml(l.actor_name || 'Hệ thống')}</strong>
+                        <small style="display: block; color: var(--muted);">${escapeHtml(l.actor_role || '')}</small>
+                    </td>
+                    <td><span class="action-tag">${actionLabel}</span></td>
+                    <td style="font-family: monospace; font-size: 12px; color: #556858;">${escapeHtml(l.target_id || '-')}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (err) {
+            console.error(err);
+            app.toast(err.message, 'danger');
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+    }
+</script>
+</body>
+</html>

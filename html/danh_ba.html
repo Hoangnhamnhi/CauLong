@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh Bạ Sân Cầu Lông Quy Nhơn - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/venues.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <!-- BANNER GIỚI THIỆU -->
+            <div class="local-banner">
+                <span class="eyebrow">CHOI GẦN NHÀ · TP. QUY NHƠN</span>
+                <h2>Địa điểm thật. Lựa chọn gần bạn.</h2>
+                <p>Danh bạ tra cứu các sân cầu lông có thông tin địa điểm được công bố tại Quy Nhơn. Giá và giờ trống cần liên hệ trực tiếp để xác nhận.</p>
+            </div>
+
+            <!-- BỘ LỌC TÌM KIẾM DANH BẠ -->
+            <div class="panel quick-search venues-filter" style="margin-bottom: 22px;">
+                <div class="field" style="flex: 2;">
+                    <span>Tìm kiếm cụm sân hoặc tuyến đường:</span>
+                    <input type="text" id="venue-search" placeholder="Ví dụ: Hoa Lư, Lê Đức Thọ, Quốc Sanh..." oninput="filterVenues()">
+                </div>
+                <div class="field" style="flex: 1;">
+                    <span>Khu vực tại Quy Nhơn:</span>
+                    <select id="venue-area" onchange="filterVenues()">
+                        <option value="">Tất cả các khu vực</option>
+                        <option value="Hoa Lư">Khu vực Hoa Lư</option>
+                        <option value="Nguyễn Thị Định">Khu vực Nguyễn Thị Định</option>
+                        <option value="Lê Đức Thọ">Khu vực Lê Đức Thọ</option>
+                        <option value="Đường số 7">Khu vực Đường số 7</option>
+                        <option value="An Dương Vương">Khu vực An Dương Vương</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="background: #eef7ed; border: 1px solid #c9e4c5; border-radius: 10px; padding: 12px 18px; margin-bottom: 22px; font-size: 13px; color: #235d3a; display: flex; align-items: center; gap: 10px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>💡 <strong>Mẹo:</strong> Bấm nút <strong>"Đặt Sân Ngay"</strong> để xem bảng 16 khung giờ còn trống và đặt trực tuyến. Bấm <strong>"Chỉ Đường"</strong> để mở vị trí trên Google Maps.</span>
+            </div>
+
+            <!-- LƯỚI DANH BẠ CỤM SÂN -->
+            <div class="venue-grid" id="venue-list">
+                <!-- Sẽ được render tự động qua JavaScript -->
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+const venuesData = [
+    {
+        id: 'nambe',
+        name: 'Sân Cầu Lông Nambe - Nambe Academy',
+        address: '57 đường Hoa Lư, Quy Nhơn',
+        area: 'Hoa Lư',
+        hours: 'Liên hệ sân để xác nhận',
+        referencePrice: 'Liên hệ sân để xác nhận',
+        scale: 'Sân cầu lông trong nhà',
+        searchQuery: 'Nambe',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=S%C3%A2n+c%E1%BA%A7u+l%C3%B4ng+Nambe+57+Hoa+L%C6%B0+Quy+Nh%C6%A1n'
+    },
+    {
+        id: 'quan-doi',
+        name: 'Cầu Lông Quy Nhơn - QuyNhonBadminton - QNB',
+        address: 'Đối diện 48 Nguyễn Thị Định, Quy Nhơn',
+        area: 'Nguyễn Thị Định',
+        hours: 'Liên hệ sân để xác nhận',
+        referencePrice: 'Liên hệ sân để xác nhận',
+        scale: 'Câu lạc bộ và sân cầu lông',
+        searchQuery: 'QNB',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=QNB+48+Nguyen+Thi+Dinh+Quy+Nhon'
+    },
+    {
+        id: 'nct',
+        name: 'Sân cầu lông NCT (NCT Badminton)',
+        address: '01 Lê Đức Thọ, Quy Nhơn',
+        area: 'Lê Đức Thọ',
+        hours: 'Liên hệ sân để xác nhận',
+        referencePrice: 'Liên hệ sân để xác nhận',
+        scale: 'Sân cầu lông có hỗ trợ đặt lịch trực tuyến',
+        searchQuery: 'NCT Badminton',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=NCT+Badminton+01+Le+Duc+Tho+Quy+Nhon'
+    },
+    {
+        id: 'quoc-sanh',
+        name: 'Sân Cầu Lông Quốc Sanh',
+        address: '18 đường số 7, Quy Nhơn',
+        area: 'Đường số 7',
+        hours: 'Liên hệ sân để xác nhận',
+        referencePrice: 'Liên hệ sân để xác nhận',
+        scale: 'Sân cầu lông tại khu vực trung tâm',
+        searchQuery: 'Quốc Sanh',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=San+Cau+Long+Quoc+Sanh+18+Duong+so+7+Quy+Nhon'
+    },
+    {
+        id: 'quan-y-13',
+        name: 'Sân Cầu Lông Bệnh Viện Quân Y 13',
+        address: '54 An Dương Vương, Quy Nhơn',
+        area: 'An Dương Vương',
+        hours: 'Liên hệ sân để xác nhận',
+        referencePrice: 'Liên hệ sân để xác nhận',
+        scale: 'Sân cầu lông trong khu vực Bệnh viện Quân Y 13',
+        searchQuery: 'Quân Y 13',
+        mapsUrl: 'https://www.google.com/maps/search/?api=1&query=San+cau+long+Benh+vien+Quan+Y+13+54+An+Duong+Vuong+Quy+Nhon'
+    }
+];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await app.initLayout('danh_ba.html', 'Danh Bạ Quy Nhơn', 'Cụm sân cầu lông tại TP. Quy Nhơn');
+    renderVenues(venuesData);
+});
+
+function renderVenues(list) {
+    const container = document.getElementById('venue-list');
+    if (!list || list.length === 0) {
+        container.innerHTML = `<div class="panel" style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--muted);">Không tìm thấy sân nào phù hợp với từ khóa tìm kiếm.</div>`;
+        return;
+    }
+
+    container.innerHTML = list.map((v, i) => `
+        <article class="venue-card">
+            <div>
+                <div class="venue-card-header">
+                    <span class="badge active">Khu vực ${v.area}</span>
+                    <span class="venue-index">0${i + 1}</span>
+                </div>
+                <h3>${v.name}</h3>
+                <p class="venue-address">
+                    <span>📍</span>
+                    <span>${v.address}</span>
+                </p>
+                <div class="venue-meta">
+                    <div>⏰ <strong>Giờ mở cửa:</strong> ${v.hours}</div>
+                    <div>💵 <strong>Giá tham khảo:</strong> ${v.referencePrice}</div>
+                    <div>🏸 <strong>Quy mô:</strong> ${v.scale}</div>
+                </div>
+            </div>
+
+            <div class="venue-actions">
+                <a href="${v.searchQuery ? `tim_san.html?q=${encodeURIComponent(v.searchQuery)}` : 'tim_san.html'}" class="btn primary">
+                    Đặt Sân Ngay
+                </a>
+                <a href="${v.mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn secondary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    Chỉ Đường
+                </a>
+            </div>
+        </article>
+    `).join('');
+}
+
+function filterVenues() {
+    const q = (document.getElementById('venue-search').value || '').toLowerCase().trim();
+    const area = document.getElementById('venue-area').value;
+
+    const filtered = venuesData.filter(v => {
+        const matchText = (v.name + ' ' + v.address + ' ' + v.area).toLowerCase().includes(q);
+        const matchArea = !area || v.area === area;
+        return matchText && matchArea;
+    });
+
+    renderVenues(filtered);
+}
+</script>
+</body>
+</html>

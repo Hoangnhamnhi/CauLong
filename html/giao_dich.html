@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giao Dịch Thanh Toán - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/payment.css">
+    <style>
+        .notice-banner {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fbf5e6;
+            border: 1px solid #f2e3be;
+            border-radius: 12px;
+            padding: 13px 18px;
+            color: #8b6b23;
+            font-size: 13px;
+            margin-bottom: 24px;
+        }
+
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-input-box {
+            position: relative;
+            flex: 1;
+            max-width: 380px;
+        }
+
+        .search-input-box input {
+            width: 100%;
+            padding: 10px 14px 10px 38px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            font-size: 13px;
+        }
+
+        .search-input-box svg {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+        }
+
+        .payments-table-card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(23, 79, 61, 0.03);
+        }
+
+        .payments-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .payments-table th {
+            background: #f8faf6;
+            color: #556858;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+        }
+
+        .payments-table td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--line);
+            font-size: 13.5px;
+            color: var(--ink);
+        }
+
+        .payments-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .payments-table tbody tr:hover td {
+            background: #fafcfa;
+        }
+
+        .booking-code {
+            color: var(--green);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <!-- TIÊU ĐỀ TRANG -->
+            <div class="page-heading">
+                <div>
+                    <h1>Giao dịch thanh toán</h1>
+                    <p>Theo dõi các khoản tiền đã được ghi nhận.</p>
+                </div>
+            </div>
+
+            <!-- THÔNG BÁO LƯU Ý MÔ PHỎNG -->
+            <div class="notice-banner">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                    <line x1="2" y1="10" x2="22" y2="10"></line>
+                </svg>
+                <span>Thanh toán mô phỏng, không thu tiền thật.</span>
+            </div>
+
+            <!-- THANH TÌM KIẾM & BỘ LỌC -->
+            <div class="filter-bar">
+                <div class="search-input-box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Tìm theo mã đơn, khách hàng, sân..." oninput="handleSearch()">
+                </div>
+                <div style="font-size: 12.5px; color: var(--muted);">
+                    Hiển thị <strong id="payments-count" style="color: var(--green);">0</strong> giao dịch
+                </div>
+            </div>
+
+            <!-- BẢNG GIAO DỊCH -->
+            <div class="payments-table-card">
+                <table class="payments-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 22%;">Ngày giao dịch</th>
+                            <th style="width: 14%;">Đơn</th>
+                            <th style="width: 22%;">Khách hàng</th>
+                            <th style="width: 20%;">Sân</th>
+                            <th style="width: 12%;">Số tiền</th>
+                            <th style="width: 10%; text-align: right;">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payments-table-body">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px; color: var(--muted);">Đang tải danh sách giao dịch...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+    let rawPayments = [];
+    let currentUser = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        currentUser = await app.initLayout('giao_dich.html', 'Giao dịch thanh toán', 'Theo dõi các khoản tiền đã được ghi nhận.');
+
+        if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'owner')) {
+            alert('Bạn cần quyền Quản trị viên hoặc Chủ sân để xem lịch sử giao dịch.');
+            window.location.href = 'dang_nhap.html';
+            return;
+        }
+
+        await loadPayments();
+    });
+
+    async function loadPayments() {
+        try {
+            const res = await app.api('admin_payments.php');
+            rawPayments = res.payments || [];
+            renderPayments(rawPayments);
+        } catch (err) {
+            console.error(err);
+            app.toast(err.message, 'danger');
+        }
+    }
+
+    function renderPayments(list) {
+        const tbody = document.getElementById('payments-table-body');
+        document.getElementById('payments-count').textContent = list.length;
+        tbody.innerHTML = '';
+
+        if (!list.length) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 50px 20px; color: var(--muted);">
+                        Chưa có giao dịch thanh toán nào được ghi nhận.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        list.forEach(p => {
+            const tr = document.createElement('tr');
+
+            // Format datetime: 07:30:00 27/10/2026
+            const formattedDate = app.formatDateTime(p.created_at);
+
+            // Badge trạng thái
+            let statusBadge = '<span class="badge badge-confirmed">Thành công</span>';
+            if (p.status === 'failed') {
+                statusBadge = '<span class="badge badge-cancelled">Thất bại</span>';
+            } else if (p.status === 'refunded') {
+                statusBadge = '<span class="badge badge-expired">Hoàn tiền</span>';
+            } else if (p.status === 'pending') {
+                statusBadge = '<span class="badge badge-pending">Chờ cọc</span>';
+            }
+
+            tr.innerHTML = `
+                <td style="color: #667568; font-size: 13px;">${formattedDate}</td>
+                <td><span class="booking-code">#${escapeHtml(p.booking_id)}</span></td>
+                <td><strong>${escapeHtml(p.customer_name || 'Khách vãng lai')}</strong></td>
+                <td>${escapeHtml(p.court_name)}</td>
+                <td><strong style="color: var(--ink);">${app.money(p.amount)}</strong></td>
+                <td style="text-align: right;">${statusBadge}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function handleSearch() {
+        const query = document.getElementById('search-input').value.toLowerCase().trim();
+        if (!query) {
+            renderPayments(rawPayments);
+            return;
+        }
+
+        const filtered = rawPayments.filter(p => {
+            const bId = (p.booking_id || '').toLowerCase();
+            const cust = (p.customer_name || '').toLowerCase();
+            const court = (p.court_name || '').toLowerCase();
+            return bId.includes(query) || cust.includes(query) || court.includes(query);
+        });
+
+        renderPayments(filtered);
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+/* ============================================================
+   PRICES.CSS - GIAO DIỆN THIẾT LẬP GIÁ THEO KHUNG GIỜ
+   Khớp chuẩn thiết kế hiện đại Cầu Lông Online
+   ============================================================ */
+
+.policy-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #edf4eb;
+    border: 1px solid #d3e4cd;
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: #405946;
+    font-size: 13px;
+    margin-bottom: 24px;
+}
+
+.prices-table-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0;
+    overflow: hidden;
+    margin-bottom: 28px;
+    box-shadow: 0 2px 12px rgba(23, 79, 61, 0.03);
+}
+
+.prices-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.prices-table th {
+    background: #f8faf6;
+    color: #556858;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+.prices-table td {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--ink);
+}
+
+.prices-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.prices-table tbody tr:hover td {
+    background: #fafcfa;
+}
+
+.empty-prices {
+    padding: 50px 20px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.empty-prices-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 12px;
+    background: #f0f4ec;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    color: #7b9678;
+}
+
+/* MODAL DIALOG */
+.dialog-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 48, 36, 0.45);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.dialog-overlay.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.dialog-card {
+    background: #ffffff;
+    border: 1px solid #d9e2d3;
+    border-radius: 18px;
+    padding: 28px;
+    width: 440px;
+    max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(10, 35, 25, 0.2);
+    transform: scale(0.96);
+    transition: transform 0.2s ease;
+}
+
+.dialog-overlay.open .dialog-card {
+    transform: scale(1);
+}
+
+.dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.dialog-head h2 {
+    font-size: 19px;
+    font-weight: 750;
+    color: #17382d;
+    margin: 0;
+}
+
+.dialog-close-btn {
+    background: none;
+    border: none;
+    color: #718174;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dialog-close-btn:hover {
+    background: #eef3e8;
+    color: #17382d;
+}
+
+.dialog-form .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.dialog-form .field span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #556658;
+}
+
+.dialog-form .field input,
+.dialog-form .field select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #d4ded0;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: var(--ink);
+    background: #fafbf9;
+}
+
+.dialog-form .field input:focus,
+.dialog-form .field select:focus {
+    border-color: var(--green);
+    background: #ffffff;
+    outline: none;
+}

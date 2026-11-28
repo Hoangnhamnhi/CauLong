@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Sân - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/manage_courts.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <!-- TIÊU ĐỀ TRANG -->
+            <div class="page-heading">
+                <div>
+                    <h1>Quản lý sân</h1>
+                    <p>Thông tin, giá cơ bản và trạng thái phục vụ.</p>
+                </div>
+            </div>
+
+            <!-- THANH CÔNG CỤ -->
+            <div class="section-toolbar">
+                <span id="court-count">Đang tải danh sách sân...</span>
+                <button class="btn primary" onclick="openAddCourtModal()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    + Thêm sân mới
+                </button>
+            </div>
+
+            <!-- LƯỚI DANH SÁCH SÂN -->
+            <div class="court-grid" id="courts-container">
+                <!-- Nội dung được render tự động bằng Javascript -->
+            </div>
+
+            <!-- TRẠNG THÁI RỖNG -->
+            <div id="empty-state" style="display: none; text-align: center; padding: 60px 20px; background: #fff; border: 1px solid var(--line); border-radius: 14px;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#7e9c75" stroke-width="1.8" style="margin-bottom: 12px;">
+                    <path d="M19 8a6 7 0 1 1-12 0a6 7 0 0 1 12 0 M10 14l-7 8 M9 4l9 7 M7 7l9 7 M12 2 8 12 M16 4l-5 10"/>
+                </svg>
+                <h3 style="font-size: 18px; color: #213a29; margin-bottom: 6px;">Chưa có sân trong phạm vi quản lý</h3>
+                <p style="font-size: 13px; color: var(--muted); margin-bottom: 18px;">Nhấn vào nút bên dưới để tạo sân cầu lông đầu tiên của bạn.</p>
+                <button class="btn primary" onclick="openAddCourtModal()">+ Thêm sân mới ngay</button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL THÊM / CHỈNH SỬA SÂN -->
+<div class="dialog-overlay" id="court-modal">
+    <div class="dialog-card">
+        <div class="dialog-head">
+            <h2 id="modal-title">Chỉnh sửa sân</h2>
+            <button class="dialog-close-btn" onclick="closeCourtModal()" title="Đóng">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <form class="dialog-form" id="court-form" onsubmit="handleSaveCourt(event)">
+            <input type="hidden" id="court-id">
+
+            <div class="field">
+                <span>Tên sân <strong style="color: #e53e3e;">*</strong></span>
+                <input type="text" id="court-name" required maxlength="150" placeholder="Ví dụ: Nambe · Sân demo 01">
+            </div>
+
+            <div class="field">
+                <span>Địa chỉ <strong style="color: #e53e3e;">*</strong></span>
+                <input type="text" id="court-address" required maxlength="255" placeholder="Ví dụ: 57 Hoa Lư, khu vực Quy Nhơn">
+            </div>
+
+            <div class="field">
+                <span>Mô tả sân</span>
+                <textarea id="court-desc" rows="3" maxlength="1000" placeholder="Mô tả cơ sở vật chất, mặt thảm, ánh sáng..."></textarea>
+            </div>
+
+            <div class="field">
+                <span>Giá cơ bản mỗi giờ (VNĐ) <strong style="color: #e53e3e;">*</strong></span>
+                <input type="number" id="court-price" required min="1000" max="10000000" step="5000" placeholder="Ví dụ: 80000">
+            </div>
+
+            <div class="grid-2">
+                <div class="field">
+                    <span>Giờ mở cửa</span>
+                    <input type="number" id="court-open" required min="6" max="21" value="6">
+                </div>
+                <div class="field">
+                    <span>Giờ đóng cửa</span>
+                    <input type="number" id="court-close" required min="7" max="22" value="22">
+                </div>
+            </div>
+
+            <div class="field">
+                <span>Trạng thái hoạt động</span>
+                <select id="court-status">
+                    <option value="active">Hoạt động</option>
+                    <option value="maintenance">Bảo trì</option>
+                    <option value="inactive">Ngừng hoạt động</option>
+                </select>
+            </div>
+
+            <div class="field" id="owner-field-container" style="display: none;">
+                <span>Chủ sân phụ trách</span>
+                <select id="court-owner">
+                    <!-- Tùy chọn chủ sân được tải từ DB -->
+                </select>
+            </div>
+
+            <div style="margin-top: 22px; display: flex; gap: 10px;">
+                <button type="submit" class="btn primary" id="btn-save-court" style="flex: 1; justify-content: center; padding: 12px;">
+                    Lưu sân
+                </button>
+                <button type="button" class="btn secondary" onclick="closeCourtModal()" style="padding: 12px 18px;">
+                    Hủy
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL CÀI ĐẶT GIÁ THEO KHUNG GIỜ -->
+<div class="dialog-overlay" id="price-modal">
+    <div class="dialog-card" style="width: 440px;">
+        <div class="dialog-head">
+            <h2>Giá theo khung giờ</h2>
+            <button class="dialog-close-btn" onclick="closePriceModal()" title="Đóng">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <form class="dialog-form" onsubmit="handleSavePrice(event)">
+            <input type="hidden" id="price-court-id">
+
+            <div class="field">
+                <span>Sân áp dụng</span>
+                <input type="text" id="price-court-name" readonly style="background: #eef2eb; color: #3b503e; font-weight: 600;">
+            </div>
+
+            <div class="field">
+                <span>Khung giờ</span>
+                <select id="price-slot-id" onchange="updatePriceInput()">
+                    <!-- Các khung giờ 06:00 đến 22:00 -->
+                </select>
+            </div>
+
+            <div class="field">
+                <span>Giá riêng tại khung giờ này (VNĐ)</span>
+                <input type="number" id="price-amount" required min="1000" max="10000000" step="5000">
+            </div>
+
+            <p style="font-size: 11px; color: var(--muted); margin-top: -6px; margin-bottom: 18px;">
+                💡 Giá riêng áp dụng cho các đơn đặt mới trong khung giờ này. Tổng tiền các đơn đã đặt trước đó được giữ nguyên.
+            </p>
+
+            <button type="submit" class="btn primary full" style="justify-content: center; padding: 12px;">
+                Lưu giá khung giờ
+            </button>
+        </form>
+    </div>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+    let currentCourts = [];
+    let currentSlots = [];
+    let currentPrices = [];
+    let currentUser = null;
+
+    const STATUS_MAP = {
+        active: { label: 'Hoạt động', class: 'badge-active' },
+        maintenance: { label: 'Bảo trì', class: 'badge-maintenance' },
+        inactive: { label: 'Ngừng hoạt động', class: 'badge-inactive' }
+    };
+
+    // Khởi tạo trang
+    document.addEventListener('DOMContentLoaded', async () => {
+        currentUser = await app.initLayout('quan_ly_san.html', 'Quản lý sân', 'Thông tin, giá cơ bản và trạng thái phục vụ.');
+
+        if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'owner')) {
+            alert('Bạn không có quyền truy cập trang Quản lý sân. Vui lòng đăng nhập với tài khoản Quản trị viên hoặc Chủ sân.');
+            window.location.href = 'dang_nhap.html';
+            return;
+        }
+
+        await loadCourtsData();
+    });
+
+    // Tải dữ liệu từ backend PHP
+    async function loadCourtsData() {
+        try {
+            const res = await app.api('admin_courts.php');
+            currentCourts = res.courts || [];
+            currentSlots = res.slots || [];
+            currentPrices = res.prices || [];
+
+            // Cập nhật số lượng
+            document.getElementById('court-count').innerHTML = `<strong>${currentCourts.length}</strong> sân trong phạm vi quản lý`;
+
+            // Điền danh sách chủ sân vào form nếu là admin
+            if (currentUser.role === 'admin' && res.owners) {
+                const ownerSelect = document.getElementById('court-owner');
+                ownerSelect.innerHTML = res.owners.map(o => `
+                    <option value="${o.id}">${o.name} (${o.email}) - ${o.role === 'admin' ? 'Quản trị viên' : 'Chủ sân'}</option>
+                `).join('');
+                document.getElementById('owner-field-container').style.display = 'block';
+            }
+
+            renderCourts();
+        } catch (err) {
+            app.toast(err.message, 'error');
+        }
+    }
+
+    // Hiển thị danh sách thẻ sân chuẩn giao diện ảnh
+    function renderCourts() {
+        const container = document.getElementById('courts-container');
+        const emptyState = document.getElementById('empty-state');
+
+        if (!currentCourts || currentCourts.length === 0) {
+            container.innerHTML = '';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        emptyState.style.display = 'none';
+
+        container.innerHTML = currentCourts.map((c, index) => {
+            const statusInfo = STATUS_MAP[c.status] || { label: c.status, class: 'badge-active' };
+            const variant = index % 3;
+
+            return `
+            <div class="court-card">
+                <!-- MÔ PHỎNG 3D SÂN CẦU LÔNG TRONG NHÀ -->
+                <div class="court-art art-${variant}">
+                    <div class="ceiling"></div>
+                    <div class="court-floor">
+                        <span class="court-line l1"></span>
+                        <span class="court-line l2"></span>
+                        <span class="court-line l3"></span>
+                        <span class="court-line l4"></span>
+                        <span class="court-net"></span>
+                    </div>
+                    <span class="art-label">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M19 8a6 7 0 1 1-12 0a6 7 0 0 1 12 0 M10 14l-7 8 M9 4l9 7 M7 7l9 7 M12 2 8 12 M16 4l-5 10"/>
+                        </svg>
+                        SÂN CẦU LÔNG TRONG NHÀ
+                    </span>
+                </div>
+
+                <!-- NỘI DUNG CHI TIẾT SÂN -->
+                <div class="court-card-body">
+                    <div class="card-meta">
+                        <span>CẦU LÔNG · TRONG NHÀ</span>
+                        <span class="badge ${statusInfo.class}">${statusInfo.label}</span>
+                    </div>
+
+                    <h3>${escapeHtml(c.name)}</h3>
+
+                    <p class="address">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        ${escapeHtml(c.address)}
+                    </p>
+
+                    <p class="help">
+                        Chủ sân: <strong>${escapeHtml(c.owner_name || 'Hệ thống')}</strong>
+                    </p>
+
+                    <!-- PHẦN ĐÁY THẺ: GIÁ & NÚT CHỈNH SỬA -->
+                    <div class="court-card-bottom">
+                        <div>
+                            <strong>${app.money(c.price)}</strong>
+                            <small>/ khung giờ 1 tiếng</small>
+                        </div>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn secondary small" onclick="openPriceModal('${c.id}')" title="Cài đặt giá theo khung giờ">
+                                Giá giờ
+                            </button>
+                            <button class="btn secondary small" onclick="openEditCourtModal('${c.id}')">
+                                Chỉnh sửa
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+
+    // Mở modal thêm sân
+    function openAddCourtModal() {
+        document.getElementById('modal-title').innerText = 'Thêm sân mới';
+        document.getElementById('court-id').value = '';
+        document.getElementById('court-name').value = '';
+        document.getElementById('court-address').value = '57 Hoa Lư, khu vực Quy Nhơn';
+        document.getElementById('court-desc').value = 'Sân cầu lông trong nhà tiêu chuẩn, mặt thảm PVC cao cấp chống trơn trượt, đèn chống chói.';
+        document.getElementById('court-price').value = '80000';
+        document.getElementById('court-open').value = '6';
+        document.getElementById('court-close').value = '22';
+        document.getElementById('court-status').value = 'active';
+
+        document.getElementById('court-modal').classList.add('open');
+    }
+
+    // Mở modal sửa sân
+    function openEditCourtModal(id) {
+        const c = currentCourts.find(item => item.id === id);
+        if (!c) return;
+
+        document.getElementById('modal-title').innerText = 'Chỉnh sửa sân';
+        document.getElementById('court-id').value = c.id;
+        document.getElementById('court-name').value = c.name || '';
+        document.getElementById('court-address').value = c.address || '';
+        document.getElementById('court-desc').value = c.description || '';
+        document.getElementById('court-price').value = c.price || 80000;
+        document.getElementById('court-open').value = c.open_hour || 6;
+        document.getElementById('court-close').value = c.close_hour || 22;
+        document.getElementById('court-status').value = c.status || 'active';
+
+        if (document.getElementById('court-owner')) {
+            document.getElementById('court-owner').value = c.owner_id;
+        }
+
+        document.getElementById('court-modal').classList.add('open');
+    }
+
+    function closeCourtModal() {
+        document.getElementById('court-modal').classList.remove('open');
+    }
+
+    // Lưu sân (Thêm mới hoặc Cập nhật)
+    async function handleSaveCourt(e) {
+        e.preventDefault();
+        const saveBtn = document.getElementById('btn-save-court');
+        saveBtn.disabled = true;
+        saveBtn.innerText = 'Đang lưu...';
+
+        const id = document.getElementById('court-id').value;
+        const payload = {
+            id: id,
+            name: document.getElementById('court-name').value,
+            address: document.getElementById('court-address').value,
+            description: document.getElementById('court-desc').value,
+            price: Number(document.getElementById('court-price').value),
+            open_hour: Number(document.getElementById('court-open').value),
+            close_hour: Number(document.getElementById('court-close').value),
+            status: document.getElementById('court-status').value,
+            owner_id: document.getElementById('court-owner') ? document.getElementById('court-owner').value : undefined
+        };
+
+        try {
+            const method = id ? 'PUT' : 'POST';
+            const res = await app.api('admin_courts.php', method, payload);
+            app.toast(res.message || 'Đã lưu sân thành công!');
+            closeCourtModal();
+            await loadCourtsData();
+        } catch (err) {
+            app.toast(err.message, 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerText = 'Lưu sân';
+        }
+    }
+
+    // Modal giá theo khung giờ
+    function openPriceModal(courtId) {
+        const c = currentCourts.find(item => item.id === courtId);
+        if (!c) return;
+
+        document.getElementById('price-court-id').value = c.id;
+        document.getElementById('price-court-name').value = c.name;
+
+        // Điền các khung giờ
+        const slotSelect = document.getElementById('price-slot-id');
+        slotSelect.innerHTML = currentSlots.map(s => `
+            <option value="${s.id}">${s.start_time} – ${s.end_time} (${s.id}:00)</option>
+        `).join('');
+
+        slotSelect.value = '18'; // Mặc định khung giờ 18:00
+        updatePriceInput();
+
+        document.getElementById('price-modal').classList.add('open');
+    }
+
+    function updatePriceInput() {
+        const courtId = document.getElementById('price-court-id').value;
+        const slotId = Number(document.getElementById('price-slot-id').value);
+        const c = currentCourts.find(item => item.id === courtId);
+
+        // Tìm giá riêng đã lưu
+        const customPrice = currentPrices.find(p => p.court_id === courtId && Number(p.slot_id) === slotId);
+        document.getElementById('price-amount').value = customPrice ? customPrice.amount : (c ? c.price : 80000);
+    }
+
+    function closePriceModal() {
+        document.getElementById('price-modal').classList.remove('open');
+    }
+
+    async function handleSavePrice(e) {
+        e.preventDefault();
+        const courtId = document.getElementById('price-court-id').value;
+        const slotId = Number(document.getElementById('price-slot-id').value);
+        const amount = Number(document.getElementById('price-amount').value);
+
+        try {
+            const res = await app.api('admin_prices.php', 'PUT', {
+                court_id: courtId,
+                slot_id: slotId,
+                amount: amount
+            });
+            app.toast(res.message || 'Đã lưu giá khung giờ!');
+            closePriceModal();
+            await loadCourtsData();
+        } catch (err) {
+            app.toast(err.message, 'error');
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+</script>
+
+</body>
+</html>

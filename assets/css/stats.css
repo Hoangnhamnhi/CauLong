@@ -1,0 +1,267 @@
+/* ============================================================
+   STATS.CSS - GIAO DIỆN THỐNG KÊ HOẠT ĐỘNG & DOANH THU
+   Khớp chính xác giao diện trong ảnh chụp màn hình Cầu Lông Online
+   ============================================================ */
+
+/* 1. THANH VIỆC CẦN THEO DÕI HÔM NAY */
+.operations-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px 28px;
+    margin-bottom: 22px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 2px 12px rgba(23, 79, 61, 0.03);
+}
+
+.operations-bar .eyebrow {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    color: #6d826a;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.operations-bar h3 {
+    margin: 4px 0 6px;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.operations-bar p {
+    margin: 0;
+    font-size: 13px;
+    color: #64725e;
+}
+
+@media (max-width: 768px) {
+    .operations-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* 2. NOTICE BANNER */
+.stats-notice-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fbf5e6;
+    border: 1px solid #f2e3be;
+    border-radius: 12px;
+    padding: 12px 18px;
+    color: #8b6b23;
+    font-size: 13px;
+    margin-bottom: 24px;
+}
+
+/* 3. 4 THẺ KPI */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 26px;
+}
+
+@media (max-width: 1024px) {
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 580px) {
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    position: relative;
+    box-shadow: 0 2px 10px rgba(23, 79, 61, 0.03);
+    display: flex;
+    flex-direction: column;
+}
+
+.kpi-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.kpi-header span {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.kpi-header svg {
+    color: #7b947c;
+}
+
+.kpi-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: #173b2f;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+    line-height: 1.2;
+}
+
+.kpi-subtext {
+    font-size: 11.5px;
+    color: #7a8678;
+}
+
+/* 4. LƯỚI 4 BIỂU ĐỒ 2x2 */
+.charts-grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-bottom: 24px;
+}
+
+@media (max-width: 900px) {
+    .charts-grid-2x2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.chart-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    box-shadow: 0 2px 12px rgba(23, 79, 61, 0.03);
+    display: flex;
+    flex-direction: column;
+}
+
+.chart-card-head {
+    margin-bottom: 22px;
+}
+
+.chart-card-head h3 {
+    font-size: 16px;
+    font-weight: 750;
+    color: var(--ink);
+    margin: 0 0 4px;
+}
+
+.chart-card-head p {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+}
+
+/* BIỂU ĐỒ CỘT CSS */
+.bar-chart-container {
+    height: 200px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+    padding-top: 20px;
+    overflow-x: auto;
+}
+
+.bar-column {
+    flex: 1;
+    min-width: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+}
+
+.bar-val-label {
+    font-size: 9.5px;
+    color: #8b998a;
+    font-weight: 600;
+    margin-bottom: 5px;
+    white-space: nowrap;
+}
+
+.bar-pillar {
+    width: 100%;
+    max-width: 28px;
+    background: #8fae85;
+    border-radius: 4px 4px 1px 1px;
+    transition: height 0.3s ease;
+    min-height: 4px;
+}
+
+.bar-pillar.peak {
+    background: #174f3d;
+}
+
+.bar-x-label {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 8px;
+    white-space: nowrap;
+}
+
+/* BIỂU ĐỒ TIẾN ĐỘ THEO SÂN */
+.court-activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 10px;
+}
+
+.court-activity-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.court-activity-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.court-activity-meta strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.court-activity-meta span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.court-progress-track {
+    height: 8px;
+    background: #edf1e9;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.court-progress-fill {
+    height: 100%;
+    background: #256148;
+    border-radius: 6px;
+    transition: width 0.4s ease;
+}
+
+/* FOOTNOTE */
+.stats-footnote {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 16px;
+    text-align: left;
+}

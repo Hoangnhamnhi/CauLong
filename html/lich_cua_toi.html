@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch Của Tôi - Cầu Lông Online</title>
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/courts.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="sidebar-mount"></div>
+
+    <main class="main">
+        <div id="topbar-mount"></div>
+
+        <div class="content">
+            <div class="page-heading">
+                <div>
+                    <h1>Lịch Đặt Sân Của Tôi</h1>
+                    <p>Theo dõi lịch chơi sắp tới, trạng thái đặt cọc, mở vé và xuất lịch nhắc giờ</p>
+                </div>
+                <a href="tim_san.html" class="btn primary">
+                    + Đặt Thêm Sân
+                </a>
+            </div>
+
+            <!-- BỘ LỌC TRẠNG THÁI -->
+            <div class="panel" style="padding: 14px 20px; display: flex; gap: 16px; align-items: center; margin-bottom: 20px;">
+                <span style="font-size: 13px; font-weight: 600; color: var(--muted);">Lọc theo trạng thái:</span>
+                <select id="filter-status" onchange="loadBookings()" style="max-width: 200px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="pending">Chờ thanh toán (Pending)</option>
+                    <option value="confirmed">Đã xác nhận (Confirmed)</option>
+                    <option value="completed">Đã hoàn thành (Completed)</option>
+                    <option value="cancelled">Đã hủy (Cancelled)</option>
+                </select>
+            </div>
+
+            <!-- DANH SÁCH ĐƠN ĐẶT -->
+            <div id="bookings-list" class="booking-list">
+                <div style="padding: 40px; text-align: center; color: var(--muted);">Đang nạp lịch đặt từ CSDL MySQL...</div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = await app.initLayout('lich_cua_toi.html', 'Lịch Của Tôi', 'Quản lý vé, thanh toán và hủy đơn trước 2 tiếng');
+
+    if (!user) {
+        alert('Vui lòng đăng nhập để xem lịch đặt sân của bạn.');
+        window.location.href = 'dang_nhap.html';
+        return;
+    }
+
+    await loadBookings();
+});
+
+async function loadBookings() {
+    const status = document.getElementById('filter-status').value;
+    const container = document.getElementById('bookings-list');
+
+    try {
+        const res = await app.api(`my_bookings.php?action=list&status=${status}`);
+        
+        if (!res.bookings.length) {
+            container.innerHTML = `
+                <div class="panel" style="padding: 50px; text-align: center;">
+                    <div style="font-size: 36px; margin-bottom: 12px;">📅</div>
+                    <h3 style="font-size: 16px; margin-bottom: 6px;">Bạn chưa có lịch đặt sân nào</h3>
+                    <p style="color: var(--muted); font-size: 13px; margin-bottom: 18px;">Hãy chọn sân và khung giờ phù hợp để bắt đầu trận đấu của bạn.</p>
+                    <a href="tim_san.html" class="btn primary">Tìm Sân & Đặt Ngay</a>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = '';
+        res.bookings.forEach(b => {
+            const card = document.createElement('article');
+            card.className = 'panel booking-card';
+
+            const statusBadgeMap = {
+                'pending': '<span class="badge pending">Chờ thanh toán</span>',
+                'confirmed': '<span class="badge active">Đã xác nhận</span>',
+                'completed': '<span class="badge success">Hoàn thành</span>',
+                'cancelled': '<span class="badge danger">Đã hủy</span>',
+                'expired': '<span class="badge danger">Hết hạn</span>'
+            };
+
+            const isPending = (b.status === 'pending');
+            const canPay = isPending || (b.status === 'confirmed' && b.paid < b.total);
+
+            card.innerHTML = `
+                <div class="booking-left">
+                    <div class="booking-avatar">🏸</div>
+                    <div class="booking-info">
+                        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 4px;">
+                            <span style="font-size: 11px; color: var(--muted); font-family: monospace;">#${b.id}</span>
+                            ${statusBadgeMap[b.status] || ''}
+                        </div>
+                        <h3>${b.court_name}</h3>
+                        <div class="booking-meta">
+                            <span>📅 ${app.formatDate(b.play_date)}</span>
+                            <span>🕒 ${b.start_time} – ${b.end_time}</span>
+                            <span>📍 ${b.court_address}</span>
+                        </div>
+                        ${b.note ? `<small style="display: block; color: var(--muted); margin-top: 4px;">Ghi chú: ${b.note}</small>` : ''}
+                    </div>
+                </div>
+
+                <div class="booking-right" style="text-align: right;">
+                    <strong style="font-size: 18px; color: var(--green); display: block;">${app.money(b.total)}</strong>
+                    <small style="color: var(--muted); display: block; margin-bottom: 12px;">Đã trả: ${app.money(b.paid)}</small>
+                    <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+                        <a href="ve_dien_tu.html?id=${b.id}" class="btn secondary small">Xem Vé</a>
+                        ${canPay ? `<a href="thanh_toan.html?id=${b.id}" class="btn primary small">Thanh Toán</a>` : ''}
+                        ${b.can_cancel ? `<button class="btn danger small" onclick="cancelBooking('${b.id}')">Hủy Đơn</button>` : ''}
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+    } catch (e) {
+        container.innerHTML = `<div style="color: #b91c1c;">Lỗi: ${e.message}</div>`;
+    }
+}
+
+async function cancelBooking(id) {
+    if (confirm('Bạn có chắc chắn muốn hủy đơn đặt sân này? (Chính sách: trước 2 tiếng)')) {
+        try {
+            await app.api('my_bookings.php?action=cancel', 'POST', { id: id });
+            app.toast('Đã hủy đơn thành công!');
+            loadBookings();
+        } catch (e) {
+            alert(e.message);
+        }
+    }
+}
+</script>
+</body>
+</html>

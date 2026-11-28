@@ -1,0 +1,13 @@
+/* ============================================================
+   REGISTER.CSS - GIAO DIỆN ĐĂNG KÝ
+   ============================================================ */
+@import url('login.css');
+
+.terms-label {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
